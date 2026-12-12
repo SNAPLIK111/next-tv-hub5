@@ -8,10 +8,27 @@ workflows:
       - name: Build signed APK
         script: |
           set -eu
-          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          if [ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" ] || [ ! -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" ]; then
+            SDKMANAGER="$(command -v sdkmanager || true)"
+            if [ -z "$SDKMANAGER" ]; then
+              SDKMANAGER="$(find "$ANDROID_HOME" -name sdkmanager -type f 2>/dev/null | head -n 1 || true)"
+            fi
+            if [ -z "$SDKMANAGER" ]; then
+              mkdir -p "$ANDROID_HOME/cmdline-tools"
+              TMP_SDK="$(mktemp -d)"
+              curl -fL --retry 3 https://dl.google.com/android/repository/commandlinetools-mac-11076708_latest.zip -o "$TMP_SDK/tools.zip"
+              unzip -q "$TMP_SDK/tools.zip" -d "$TMP_SDK"
+              mv "$TMP_SDK/cmdline-tools" "$ANDROID_HOME/cmdline-tools/grafit"
+              SDKMANAGER="$ANDROID_HOME/cmdline-tools/grafit/bin/sdkmanager"
+            fi
+            yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null
+            "$SDKMANAGER" --sdk_root="$ANDROID_HOME" 'platforms;android-35' 'build-tools;35.0.0'
+          fi
           export GRAFIT_KEY_PASSWORD="${GRAFIT_KEY_PASSWORD:-grafit-test-2026}"
           if [ -n "${GRAFIT_KEYSTORE_BASE64:-}" ]; then
-            printf '%s' "$GRAFIT_KEYSTORE_BASE64" | base64 -d > grafit.jks
+            printf '%s' "$GRAFIT_KEYSTORE_BASE64" | base64 -D > grafit.jks
           else
             keytool -genkeypair -keystore grafit.jks -alias grafit -keyalg RSA -keysize 2048 -validity 10000 -storepass "$GRAFIT_KEY_PASSWORD" -keypass "$GRAFIT_KEY_PASSWORD" -dname 'CN=Grafit TV'
           fi
