@@ -11,18 +11,14 @@ workflows:
           export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
           export ANDROID_SDK_ROOT="$ANDROID_HOME"
           if [ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" ] || [ ! -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" ]; then
-            SDKMANAGER="$(command -v sdkmanager || true)"
-            if [ -z "$SDKMANAGER" ]; then
-              SDKMANAGER="$(find "$ANDROID_HOME" -name sdkmanager -type f 2>/dev/null | head -n 1 || true)"
-            fi
-            if [ -z "$SDKMANAGER" ]; then
-              mkdir -p "$ANDROID_HOME/cmdline-tools"
-              TMP_SDK="$(mktemp -d)"
-              curl -fL --retry 3 https://dl.google.com/android/repository/commandlinetools-mac-11076708_latest.zip -o "$TMP_SDK/tools.zip"
-              unzip -q "$TMP_SDK/tools.zip" -d "$TMP_SDK"
-              mv "$TMP_SDK/cmdline-tools" "$ANDROID_HOME/cmdline-tools/grafit"
-              SDKMANAGER="$ANDROID_HOME/cmdline-tools/grafit/bin/sdkmanager"
-            fi
+            TMP_SDK="$(mktemp -d)"
+            curl -fL --retry 3 https://dl.google.com/android/repository/commandlinetools-mac-11076708_latest.zip -o "$TMP_SDK/tools.zip"
+            unzip -q "$TMP_SDK/tools.zip" -d "$TMP_SDK"
+            mkdir -p "$ANDROID_HOME/cmdline-tools"
+            rm -rf "$ANDROID_HOME/cmdline-tools/grafit"
+            mv "$TMP_SDK/cmdline-tools" "$ANDROID_HOME/cmdline-tools/grafit"
+            SDKMANAGER="$ANDROID_HOME/cmdline-tools/grafit/bin/sdkmanager"
+            "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --version
             yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null
             "$SDKMANAGER" --sdk_root="$ANDROID_HOME" 'platforms;android-35' 'build-tools;35.0.0'
           fi
