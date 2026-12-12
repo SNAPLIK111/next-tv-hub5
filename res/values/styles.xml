@@ -1,0 +1,1 @@
+<resources><style name="Grafit" parent="@android:style/Theme.Material.NoActionBar"><item name="android:windowBackground">#181818</item><item name="android:windowFullscreen">true</item><item name="android:colorAccent">#EEEEEE</item><item name="android:fontFamily">sans</item></style></resources>

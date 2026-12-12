@@ -1,0 +1,20 @@
+workflows:
+  grafit-tv:
+    name: Grafit TV APK
+    instance_type: linux_x2
+    environment:
+      java: 17
+    scripts:
+      - name: Build signed APK
+        script: |
+          set -eu
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          export GRAFIT_KEY_PASSWORD="${GRAFIT_KEY_PASSWORD:-grafit-test-2026}"
+          if [ -n "${GRAFIT_KEYSTORE_BASE64:-}" ]; then
+            printf '%s' "$GRAFIT_KEYSTORE_BASE64" | base64 -d > grafit.jks
+          else
+            keytool -genkeypair -keystore grafit.jks -alias grafit -keyalg RSA -keysize 2048 -validity 10000 -storepass "$GRAFIT_KEY_PASSWORD" -keypass "$GRAFIT_KEY_PASSWORD" -dname 'CN=Grafit TV'
+          fi
+          python3 build.py --jdk "$JAVA_HOME" --build-tools "$ANDROID_HOME/build-tools/35.0.0" --android-jar "$ANDROID_HOME/platforms/android-35/android.jar" --keystore grafit.jks --output build/Grafit-TV-1.2.apk
+    artifacts:
+      - build/*.apk
